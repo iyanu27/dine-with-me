@@ -1,0 +1,12 @@
+# Tells Prometheus to scrape the API's /metrics every 15 seconds.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: api
+spec:
+  selector:
+    matchLabels: { app: api }
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

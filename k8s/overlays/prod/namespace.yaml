@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dine-prod
+  labels:
+    dine/gateway-access: "true" # the shared Gateway only accepts routes from labelled namespaces

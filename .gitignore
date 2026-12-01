@@ -1,0 +1,19 @@
+# .NET
+bin/
+obj/
+# Node / Next.js
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+tfplan
+# Local
+.env
+.DS_Store
+terraform/backend.hcl

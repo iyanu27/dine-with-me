@@ -1,0 +1,98 @@
+# The API's identity: Azure trusts this service account (see the federated
+# credential in Terraform), so pods get Key Vault access with no password.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api
+  annotations:
+    azure.workload.identity/client-id: API_IDENTITY_CLIENT_ID
+---
+# Which Key Vault secrets to mount, and the file name each one gets.
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: api-secrets
+spec:
+  provider: azure
+  parameters:
+    clientID: API_IDENTITY_CLIENT_ID
+    keyvaultName: KEY_VAULT_NAME
+    tenantId: AZURE_TENANT_ID
+    objects: |
+      array:
+        - |
+          objectName: db-connection-stage
+          objectType: secret
+          objectAlias: ConnectionStrings__Db
+        - |
+          objectName: jwt-signing-key
+          objectType: secret
+          objectAlias: Jwt__Key
+        - |
+          objectName: kitchen-password
+          objectType: secret
+          objectAlias: Kitchen__Password
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels: { app: api }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: api }
+  template:
+    metadata:
+      labels:
+        app: api
+        azure.workload.identity/use: "true" # inject the Azure token into this pod
+    spec:
+      serviceAccountName: api
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: dine-api
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - name: App__Version
+              value: v0.1.0
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: secrets, mountPath: /mnt/secrets, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: api-secrets
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels: { app: api }
+spec:
+  selector: { app: api }
+  ports:
+    - { name: http, port: 80, targetPort: http }

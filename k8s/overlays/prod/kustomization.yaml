@@ -1,0 +1,42 @@
+# Prod: changed only by a reviewed promotion PR (Day 3).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dine-prod
+resources:
+  - namespace.yaml
+  - ../../base
+images:
+  - name: dine-api
+    newName: ACR_LOGIN_SERVER/dine-api
+    newTag: v0.1.0
+  - name: dine-customer
+    newName: ACR_LOGIN_SERVER/dine-customer
+    newTag: v0.1.0
+  - name: dine-kitchen
+    newName: ACR_LOGIN_SERVER/dine-kitchen
+    newTag: v0.1.0
+patches:
+  - target: { kind: HTTPRoute, name: dine }
+    patch: |
+      - op: replace
+        path: /spec/hostnames/0
+        value: GATEWAY_IP.nip.io
+  # Prod reads the prod database connection string.
+  - target: { kind: SecretProviderClass, name: api-secrets }
+    patch: |
+      - op: replace
+        path: /spec/parameters/objects
+        value: |
+          array:
+            - |
+              objectName: db-connection-prod
+              objectType: secret
+              objectAlias: ConnectionStrings__Db
+            - |
+              objectName: jwt-signing-key
+              objectType: secret
+              objectAlias: Jwt__Key
+            - |
+              objectName: kitchen-password
+              objectType: secret
+              objectAlias: Kitchen__Password

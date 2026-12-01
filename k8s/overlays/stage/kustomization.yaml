@@ -1,0 +1,23 @@
+# Stage: CI updates the image tags below on every push to main (Day 3).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dine-stage
+resources:
+  - namespace.yaml
+  - ../../base
+images:
+  - name: dine-api
+    newName: ACR_LOGIN_SERVER/dine-api
+    newTag: v0.1.0
+  - name: dine-customer
+    newName: ACR_LOGIN_SERVER/dine-customer
+    newTag: v0.1.0
+  - name: dine-kitchen
+    newName: ACR_LOGIN_SERVER/dine-kitchen
+    newTag: v0.1.0
+patches:
+  - target: { kind: HTTPRoute, name: dine }
+    patch: |
+      - op: replace
+        path: /spec/hostnames/0
+        value: stage.GATEWAY_IP.nip.io

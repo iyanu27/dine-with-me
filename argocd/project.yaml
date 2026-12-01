@@ -1,0 +1,16 @@
+# Guard rails: apps in this project may only come from your repo and only
+# deploy into the dine namespaces.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: dine
+  namespace: argocd
+spec:
+  description: Dine With Me restaurant ordering
+  sourceRepos:
+    - https://github.com/iyanu27/dine-with-me.git
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: dine-stage }
+    - { server: https://kubernetes.default.svc, namespace: dine-prod }
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }

@@ -1,0 +1,37 @@
+# Day 1: the whole app on your laptop. Open http://localhost:8080 and http://localhost:8080/kitchen
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: dine
+      POSTGRES_USER: dine
+      POSTGRES_PASSWORD: dine # local only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dine -d dine"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./apps/api
+    environment:
+      ConnectionStrings__Db: Host=postgres;Database=dine;Username=dine;Password=dine
+      Jwt__Key: local-dev-only-key-change-me-0123456789abcdef
+      Kitchen__Password: letmecook
+      App__Version: compose
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  customer:
+    build: ./apps/web-customer
+
+  kitchen:
+    build: ./apps/web-kitchen
+
+  gateway:
+    image: caddy:2-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on: [api, customer, kitchen]

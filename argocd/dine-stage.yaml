@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dine-stage
+  namespace: argocd
+spec:
+  project: dine
+  source:
+    repoURL: https://github.com/iyanu27/dine-with-me.git
+    targetRevision: main
+    path: k8s/overlays/stage
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dine-stage
+  syncPolicy:
+    automated:
+      prune: true    # delete what was removed from Git
+      selfHeal: true # undo manual changes made with kubectl

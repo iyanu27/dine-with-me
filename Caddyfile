@@ -1,0 +1,12 @@
+# Local stand-in for the Kubernetes Gateway: same three routes.
+:80 {
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle /kitchen* {
+		reverse_proxy kitchen:3000
+	}
+	handle {
+		reverse_proxy customer:3000
+	}
+}
