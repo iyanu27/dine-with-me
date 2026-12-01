@@ -68,49 +68,9 @@ This project was built to practise how a real team ships software on Azure:
 
 ## 🖼️ Architecture
 
-```mermaid
-flowchart TB
-    dev(["👩🏾‍💻 Developer"]) -->|git push| repo
-    users(["🧑🏽‍🍳 Customers & kitchen staff"]) -->|HTTP| gw
+![Dine With Me architecture](docs/images/architecture.svg)
 
-    subgraph github["GitHub"]
-        repo["Repository<br/>apps · k8s · terraform · argocd"]
-        ci["GitHub Actions<br/>test · scan · build"]
-        repo -->|on push| ci
-        ci -->|commits new image tag| repo
-    end
-
-    subgraph azure["Azure (created by Terraform)"]
-        acr[("Container Registry<br/>images tagged by commit SHA")]
-        kv[("Key Vault<br/>DB strings · JWT key · kitchen password")]
-        pg[("PostgreSQL Flexible Server<br/>private · dine_stage · dine_prod")]
-        logs[("Log Analytics<br/>node & pod logs")]
-
-        subgraph aks["AKS cluster"]
-            argo["Argo CD<br/>syncs Git → cluster"]
-            gw["Envoy Gateway<br/>one public IP"]
-            subgraph stage["namespace: dine-stage"]
-                s["api · customer · kitchen"]
-            end
-            subgraph prod["namespace: dine-prod"]
-                p["api · customer · kitchen"]
-            end
-            mon["Prometheus + Grafana"]
-        end
-    end
-
-    ci -->|push image via OIDC| acr
-    repo -.->|pulls desired state| argo
-    argo --> stage
-    argo --> prod
-    gw --> stage
-    gw --> prod
-    acr -.->|pull with managed identity| aks
-    stage & prod -.->|secrets via workload identity| kv
-    stage & prod -->|private network| pg
-    mon -.->|scrapes /metrics| stage & prod
-    aks -.-> logs
-```
+**How to read it:** you push to GitHub → CI tests, scans and builds the images, pushes them to ACR, and commits the new image tag (purple) → Argo CD inside AKS pulls that change from Git and syncs the namespace (orange) → users reach both environments through one Envoy Gateway (blue) → pods reach Key Vault, PostgreSQL and the registry with identities, never passwords (gray).
 
 ### Delivery flow
 
